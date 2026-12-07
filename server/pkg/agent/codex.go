@@ -1595,7 +1595,7 @@ func (b *codexBackend) executeOnce(ctx context.Context, prompt string, opts Exec
 				if background != nil && !aborted && c.getTurnError() == "" {
 					// A completed turn has crossed startup, even if its progress
 					// messages are still queued behind this terminal notification.
-					firstTurnStarted, firstTurnProgressObserved = true, true
+					firstTurnProgressObserved = true
 					stopFirstTurnNoProgressTimer()
 					finishFirstItemWait("turn_completed")
 					commands, nativeSuccessor, err := background.wait(runCtx, c.processDone)

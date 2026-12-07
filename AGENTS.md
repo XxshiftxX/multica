@@ -163,3 +163,13 @@ For Shift fork releases and deployment to k3s or the local daemon, use
 승인된 일반 이미지 배포는 필수 CI·릴리스 발행 → 정상 GitOps 변경 → 대상 버전·rollout·health와 변경한 핵심 기능 확인으로 끝낸다. 직전 정상 digest와 기존 revert 절차를 기록하되, 매 배포마다 이전 이미지 manifest 조회·재pull·실제 롤백 시험이나 전체 운영 회귀를 새 관문으로 요구하지 않는다. 제품팀이 배포·확인을 소유하고 기존 운영 CI 접근을 먼저 사용한다. 실제 공유 기반 문제만 SRE에 넘긴다.
 
 DB migration·데이터 형식의 비호환, 새 복구 방식, 비가역 데이터 변경, secret 원본·권한·신뢰 경계·보호 우회는 별도 판단한다. 기존 백업의 유효성과 migration 변경을 확인하며 새 dump/restore 시험을 모든 릴리스에 강제하지 않는다. 최종 SHA 필수 CI·브랜치 보호·기존 리뷰, 데몬의 실행 중 작업 보호와 API 호환성 규칙은 유지한다. 공통 기준은 [shift-infra 배포 문서](https://github.com/XxshiftxX/shift-infra/blob/main/docs/deployment.md)를 따른다.
+
+## Public Repository Writing
+
+This repository is public. PR titles and descriptions, commit messages, code comments, tests and fixtures, docs, screenshots, and GitHub issue or PR comments are readable by anyone, and history on `main` is permanent.
+
+- Write them from what a reader of this repository can verify: the code, its behavior, and the published product. Internal context stays in the tracking issue; refer to it only by its key (`MUL-xxx`).
+- State a motive as its effect in the code ("cap monthly app calls per workspace"), or leave it out. Do not include unpublished business detail (prices, plan limits, costs, vendor terms, customers, competitor or marketing analysis, roadmap), production data (user or workspace names, IDs, logs, query results), private repository internals beyond the interface this code consumes, internal hosts or local paths, or who requested or approved the change internally.
+- Security fixes describe the corrected behavior, not how to exploit the old one, its production scope, or how long it was exposed. An exploitable vulnerability whose fix is not deployed goes through [SECURITY.md](SECURITY.md), not a public PR or issue.
+- Squash merges use the PR title and description as the commit message on `main`. Put `Co-authored-by:` trailers that release notes should credit at the end of the description.
+- Before `gh pr create`, `gh pr edit`, or a push, reread the title, description, and commit messages against this section.

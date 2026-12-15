@@ -16,7 +16,7 @@ import (
 // turn. It is what catches MCode changing the mcode/session/steer
 // acknowledgement or no longer folding guidance into the running turn.
 func TestMcodeRealSupplementReachesTheTurn(t *testing.T) {
-	requireRealAgentSmoke(t)
+	requireRealAgentTest(t)
 	if testing.Short() {
 		t.Skip("skipping real-binary smoke test in -short mode")
 	}

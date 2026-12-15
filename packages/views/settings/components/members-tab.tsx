@@ -76,6 +76,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@multica/core/auth";
 import {
+  capturePaywallSeen,
   clearUpgradeInvitesFor,
   guestLimitKeys,
   guestLimitOptions,
@@ -278,7 +279,7 @@ function MemberRow({
         </div>
         <div className="truncate text-caption text-muted-foreground">{member.email}</div>
       </div>
-      <span className="hidden w-32 shrink-0 text-caption tabular-nums text-muted-foreground md:block">
+      <span className="hidden w-32 shrink-0 text-caption tabular-nums text-muted-foreground @lg/members:block">
         {t(($) => $.members.joined, {
           date: new Date(member.created_at).toLocaleDateString(locale),
         })}
@@ -662,6 +663,48 @@ export function MembersTab() {
   const inviteCanUpgrade = inviteLimited && canUpgradeForInvite;
   // A guest takes a guest slot instead.
   const inviteGuestFull = inviteRole === "guest" && isGuestLimitFull(guestLimit);
+  const memberLimitPaywallRef = useRef(false);
+  const guestLimitPaywallRef = useRef(false);
+  const hasEnforcedMemberLimit = enforcedMemberLimit !== null;
+  const hasEnforcedGuestLimit = enforcedGuestLimit !== null;
+  const humanMemberCount = members.filter((m) => m.role !== "guest").length;
+  useEffect(() => {
+    if (!inviteOpen) {
+      memberLimitPaywallRef.current = false;
+      guestLimitPaywallRef.current = false;
+      return;
+    }
+    if (inviteFull && hasEnforcedMemberLimit && !memberLimitPaywallRef.current) {
+      memberLimitPaywallRef.current = true;
+      capturePaywallSeen({
+        workspaceId: wsId,
+        gate: "members",
+        mode: "enforce",
+        state: "reached",
+        humanMembers: humanMemberCount,
+        triggerSource: "member_limit",
+      });
+    }
+    if (inviteGuestFull && hasEnforcedGuestLimit && !guestLimitPaywallRef.current) {
+      guestLimitPaywallRef.current = true;
+      capturePaywallSeen({
+        workspaceId: wsId,
+        gate: "guest_count",
+        mode: "enforce",
+        state: "reached",
+        humanMembers: humanMemberCount,
+        triggerSource: "guest_limit",
+      });
+    }
+  }, [
+    hasEnforcedGuestLimit,
+    hasEnforcedMemberLimit,
+    humanMemberCount,
+    inviteFull,
+    inviteGuestFull,
+    inviteOpen,
+    wsId,
+  ]);
   const inviteUsage =
     inviteRole === "guest" && enforcedGuestLimit
       ? t(($) => $.members.guest_limit_usage, enforcedGuestLimit)
@@ -1297,15 +1340,18 @@ export function MembersTab() {
       {currentMember && !canManageWorkspace ? (
         <SettingsReadOnlyNotice wsId={wsId} />
       ) : null}
-      <section className="space-y-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      {/* Breakpoints follow the content pane, not the viewport: the settings
+          nav takes a share of the window. The toolbar wraps instead of
+          squeezing the tabs and search into one row. */}
+      <section className="@container/members space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <SettingsViewTabs
             label={t(($) => $.page.tabs.members)}
             items={views}
             value={activeView}
             onChange={setView}
           />
-          <div className="flex min-w-0 items-center gap-3">
+          <div className="ml-auto flex w-full min-w-0 flex-wrap items-center justify-end gap-3 @lg/members:w-auto">
             {enforcedMemberLimit && !seats ? (
               <span className="shrink-0 text-caption text-muted-foreground tabular-nums">
                 {t(($) => $.members.member_limit_usage, {
@@ -1344,7 +1390,7 @@ export function MembersTab() {
               </span>
             ) : null}
             {isPeopleView ? (
-              <div className="relative w-full sm:w-56">
+              <div className="relative w-full @lg/members:w-56">
                 <Search
                   aria-hidden="true"
                   className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -1507,7 +1553,7 @@ export function MembersTab() {
               </div>
             </fieldset>
             {inviteRole === "guest" && guestAccess.state === "unavailable" ? (
-              <PaidFeatureNotice state="unavailable" />
+              <PaidFeatureNotice state="unavailable" feature="guests" workspaceId={wsId} />
             ) : inviteRole === "guest" ? (
               <GuestProjectsField
                 id="invite-guest-projects"
@@ -1779,7 +1825,7 @@ export function MembersTab() {
             inviteSeatPurchase?.phase === "waiting" ||
             inviteSeatPurchase?.phase === "inviting") && (
             <div className="flex items-center gap-2 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" />
               {inviteSeatPurchase.phase === "inviting"
                 ? inviteSeatPurchase.promote
                   ? t(($) => $.members.making_member)
